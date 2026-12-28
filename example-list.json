@@ -1,9 +1,9 @@
 {
   "apps": [
     {
-      "name": "Example app",
-      "description": "Replace this with your own",
-      "url": "https://example.com/app.apk"
+      "name": "com.mojang.minecraftvr",
+      "description": "Minecraft GearVR edition",
+      "url": "https://vault.gearvr.net/APK/com.mojang.minecraftvr.apk"
     }
   ]
 }
