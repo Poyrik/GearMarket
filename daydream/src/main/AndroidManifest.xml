@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-feature android:glEsVersion="0x00020000" android:required="true" />
+    <uses-feature android:name="android.software.vr.mode" android:required="false" />
+    <uses-feature android:name="android.hardware.vr.high_performance" android:required="false" />
+
+    <application
+        android:label="Gear Market Daydream"
+        android:icon="@drawable/icon"
+        android:allowBackup="false">
+        <!-- Lists this app in Shizuku, so access can be granted there. -->
+        <meta-data android:name="moe.shizuku.client.V3_SUPPORT" android:value="true" />
+
+        <activity
+            android:name=".DaydreamActivity"
+            android:exported="true"
+            android:screenOrientation="landscape"
+            android:launchMode="singleTask"
+            android:resizeableActivity="false"
+            android:theme="@style/VrActivityTheme"
+            android:enableVrMode="@string/gvr_vr_mode_component"
+            android:configChanges="density|keyboardHidden|navigation|orientation|screenSize|uiMode">
+            <meta-data android:name="com.google.android.vr.icon" android:resource="@drawable/icon" />
+            <meta-data android:name="com.google.android.vr.icon_background" android:resource="@drawable/icon_back" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="com.google.intent.category.DAYDREAM" />
+            </intent-filter>
+        </activity>
+
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+    </application>
+</manifest>

@@ -1,0 +1,35 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.example.gearmarket'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.example.gearmarket.daydream'
+        minSdk 24
+        targetSdk 28
+        versionCode 1
+        versionName '0.1'
+    }
+
+    buildFeatures { aidl true }
+
+    sourceSets {
+        main {
+            java.srcDirs += '../shared/java'
+            aidl.srcDirs += '../shared/aidl'
+            assets.srcDirs += '../shared/assets'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+
+dependencies {
+    implementation 'com.google.vr:sdk-base:1.200.0'
+    implementation 'dev.rikka.shizuku:api:13.1.5'
+    implementation 'dev.rikka.shizuku:provider:13.1.5'
+}

@@ -9,7 +9,7 @@ If sideloaded Gear VR apps already run on your phone without one, skip this. Oth
 
 ## Build
 GitHub Actions builds the APK on every push (`.github/workflows/build.yml`). Open the run under the
-Actions tab and download `gearmarket-apk`. Pushes to `main` also publish the APK under Releases.
+Actions tab and download `gearmarket-apk` (both APKs). Pushes to `main` also publish the APK under Releases.
 
 Each run may sign the APK with a new debug key. If an update will not install, uninstall the old app
 first.
@@ -20,15 +20,20 @@ builds but will not enter VR, try 1.26.0 from Meta.
 To build locally, set `ovrSdk` in `gradle.properties` and build in Android Studio.
 
 ## Run
+Both apps are VR only, with no flat screen.
+
+| APK | Headset | Controller |
+|---|---|---|
+| `GearMarket-gearvr.apk` | Gear VR | Gear VR |
+| `GearMarket-daydream.apk` | Daydream View, on a Daydream-ready phone with Google VR Services | Daydream |
+
 1. Install the Shizuku app and start it. Below Android 11 (without root) this needs a computer with
    adb, again after every reboot.
-2. Open Gear Market on the phone, tap "Allow Shizuku".
-3. Tap "Enter VR" and put the phone in the headset.
-
-The phone screen also has install buttons, so you can test downloading and installing without VR.
+2. In Shizuku, open the list of authorised apps and turn Gear Market on.
+3. Open Gear Market and put the phone in the headset.
 
 ## Your game list
-Edit `app/src/main/assets/catalog.json` and rebuild. Each entry needs a direct https link to a single
+Edit `shared/assets/catalog.json` and rebuild. Each entry needs a direct https link to a single
 APK, its real package name, and its SHA-256 (`sha256sum game.apk`, or on Windows
 `certutil -hashfile game.apk SHA256`). Split APKs and games with separate OBB data are not handled.
 Only list games you are allowed to distribute.

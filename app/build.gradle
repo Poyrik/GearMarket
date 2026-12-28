@@ -23,6 +23,15 @@ android {
     buildFeatures { aidl true }
     externalNativeBuild { cmake { path 'src/main/cpp/CMakeLists.txt' } }
 
+    // Code, AIDL and the game list are shared with the Daydream app.
+    sourceSets {
+        main {
+            java.srcDirs += '../shared/java'
+            aidl.srcDirs += '../shared/aidl'
+            assets.srcDirs += '../shared/assets'
+        }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8

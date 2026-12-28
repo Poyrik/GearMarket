@@ -42,7 +42,7 @@ final class Store {
     }
 
     final List<Game> games = new ArrayList<>();
-    volatile String status = "Point at a game and pull the trigger";
+    volatile String status = "Point at a game and click";
     volatile boolean busy;
     volatile int version;   // bumps whenever the screen should be redrawn
 
@@ -107,8 +107,13 @@ final class Store {
 
     synchronized void install(final Game g) {
         if (busy) return;
+        if (!Shizuku.pingBinder()) {
+            say("Shizuku is not running. Start it, then reopen this app");
+            return;
+        }
         if (!shizukuReady()) {
-            say("Start Shizuku and grant access on the phone screen");
+            say("Take the phone out, allow Shizuku, then try again");
+            Shizuku.requestPermission(1);
             return;
         }
         busy = true;

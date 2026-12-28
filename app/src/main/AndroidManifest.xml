@@ -1,26 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    android:installLocation="auto">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-feature android:glEsVersion="0x00030000" />
 
-    <application android:label="Gear Market" android:allowBackup="false">
+    <application
+        android:label="Gear Market"
+        android:icon="@drawable/icon"
+        android:allowBackup="false"
+        android:hardwareAccelerated="true">
         <meta-data android:name="com.samsung.android.vr.application.mode" android:value="vr_only" />
+        <!-- Lists this app in Shizuku, so access can be granted there. -->
+        <meta-data android:name="moe.shizuku.client.V3_SUPPORT" android:value="true" />
 
-        <!-- Flat screen: grant Shizuku access here, then enter VR. -->
-        <activity android:name=".SetupActivity" android:exported="true">
+        <!-- VR only: the VR activity is the launcher, with no flat screen. -->
+        <activity
+            android:name=".VrActivity"
+            android:exported="true"
+            android:screenOrientation="landscape"
+            android:launchMode="singleTask"
+            android:resizeableActivity="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
+            android:configChanges="screenSize|screenLayout|orientation|keyboardHidden|keyboard|navigation|uiMode|density">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <activity
-            android:name=".VrActivity"
-            android:exported="false"
-            android:screenOrientation="landscape"
-            android:launchMode="singleTask"
-            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
-            android:configChanges="screenSize|screenLayout|orientation|keyboardHidden|keyboard|navigation|uiMode|density" />
 
         <provider
             android:name="rikka.shizuku.ShizukuProvider"

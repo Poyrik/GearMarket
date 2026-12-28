@@ -36,14 +36,17 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: gearmarket-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            daydream/build/outputs/apk/debug/daydream-debug.apk
 
       - name: Publish release
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk GearMarket.apk
-          gh release create "v0.1.$GITHUB_RUN_NUMBER" GearMarket.apk \
+          cp app/build/outputs/apk/debug/app-debug.apk GearMarket-gearvr.apk
+          cp daydream/build/outputs/apk/debug/daydream-debug.apk GearMarket-daydream.apk
+          gh release create "v0.1.$GITHUB_RUN_NUMBER" GearMarket-gearvr.apk GearMarket-daydream.apk \
             --target "$GITHUB_SHA" --title "GearMarket v0.1.$GITHUB_RUN_NUMBER" \
             --notes "Debug build, not yet tested on Gear VR. Uninstall any older version first."
