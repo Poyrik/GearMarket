@@ -9,7 +9,7 @@ If sideloaded Gear VR apps already run on your phone without one, skip this. Oth
 
 ## Build
 GitHub Actions builds the APK on every push (`.github/workflows/build.yml`). Open the run under the
-Actions tab and download `gearmarket-apk`.
+Actions tab and download `gearmarket-apk`. Pushes to `main` also publish the APK under Releases.
 
 Each run may sign the APK with a new debug key. If an update will not install, uninstall the old app
 first.
