@@ -1,5 +1,7 @@
 package com.example.gearmarket;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.ServiceConnection;
@@ -27,7 +29,7 @@ import java.util.concurrent.TimeUnit;
 
 import rikka.shizuku.Shizuku;
 
-/** The fixed game list, plus download, verify and install. One shared instance. */
+/** The app list from your URL, plus download, verify and install. One shared instance. */
 final class Store {
 
     static final class Game {
@@ -41,12 +43,14 @@ final class Store {
         return instance;
     }
 
-    final List<Game> games = new ArrayList<>();
-    volatile String status = "Point at a game and click";
+    volatile List<Game> games = new ArrayList<>();   // replaced whole, never edited
+    volatile int listVersion;                        // bumps when a new list arrives
+    volatile String status = "Enter the address of your list, then Load";
     volatile boolean busy;
     volatile int version;   // bumps whenever the screen should be redrawn
 
     private final Context context;
+    private final ClipboardManager clipboard;
     private final Shizuku.UserServiceArgs serviceArgs;
     private volatile IInstallService service;
     private volatile CountDownLatch connected;
@@ -72,26 +76,95 @@ final class Store {
                 .daemon(false)
                 .processNameSuffix("installer")
                 .version(1);   // raise this when InstallService changes
-        try (InputStream in = c.getAssets().open("catalog.json")) {
-            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-            copy(in, bytes);
-            JSONArray list = new JSONArray(bytes.toString("UTF-8"));
-            for (int i = 0; i < list.length(); i++) {
-                JSONObject o = list.getJSONObject(i);
-                Game g = new Game();
-                g.title = o.getString("title");
-                g.description = o.optString("description");
-                g.pkg = o.getString("package");
-                g.url = o.getString("url");
-                g.sha256 = o.getString("sha256");
-                games.add(g);
+        // Looked up here, on the main thread, as old Android versions require.
+        clipboard = (ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE);
+    }
+
+    String savedUrl() {
+        return context.getSharedPreferences("store", 0).getString("url", "https://");
+    }
+
+    String clipboardText() {
+        ClipData clip = clipboard.getPrimaryClip();
+        if (clip == null || clip.getItemCount() == 0) return "";
+        CharSequence text = clip.getItemAt(0).getText();
+        return text == null ? "" : text.toString().trim();
+    }
+
+    /** Downloads the JSON list: an array of apps, or {"apps": [...]}. */
+    synchronized void load(final String url) {
+        if (busy) return;
+        busy = true;
+        say("Loading the list...");
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    List<Game> found = parse(fetchText(url));
+                    context.getSharedPreferences("store", 0).edit().putString("url", url).apply();
+                    games = found;
+                    listVersion++;
+                    say("Point at an app and click");
+                } catch (Exception e) {
+                    say("Could not load the list: " + e.getMessage());
+                } finally {
+                    busy = false;
+                    version++;
+                }
             }
-        } catch (Exception e) {
-            status = "Bad catalog.json: " + e.getMessage();
+        }).start();
+    }
+
+    private static HttpURLConnection open(String url) throws IOException {
+        if (!url.startsWith("https://")) throw new IOException("Only https links are allowed");
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(15000);
+        c.setReadTimeout(30000);
+        if (c.getResponseCode() != 200) {
+            int code = c.getResponseCode();
+            c.disconnect();
+            throw new IOException("HTTP " + code);
+        }
+        return c;
+    }
+
+    private static String fetchText(String url) throws IOException {
+        HttpURLConnection c = open(url);
+        try (InputStream in = c.getInputStream()) {
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            for (int n; (n = in.read(buf)) != -1; ) {
+                bytes.write(buf, 0, n);
+                if (bytes.size() > 1024 * 1024) throw new IOException("List is over 1 MB");
+            }
+            return bytes.toString("UTF-8");
+        } finally {
+            c.disconnect();
         }
     }
 
+    private static List<Game> parse(String json) throws Exception {
+        json = json.replace("\uFEFF", "").trim();
+        JSONArray list = json.startsWith("[")
+                ? new JSONArray(json) : new JSONObject(json).getJSONArray("apps");
+        List<Game> found = new ArrayList<>();
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject o = list.getJSONObject(i);
+            Game g = new Game();
+            g.title = o.optString("name", o.optString("title"));
+            g.description = o.optString("description");
+            g.url = o.getString("url");
+            g.pkg = o.optString("package");     // optional
+            g.sha256 = o.optString("sha256");   // optional
+            if (g.title.isEmpty()) throw new IOException("Entry " + (i + 1) + " has no name");
+            found.add(g);
+        }
+        if (found.isEmpty()) throw new IOException("The list is empty");
+        return found;
+    }
+
     boolean isInstalled(Game g) {
+        if (g.pkg.isEmpty()) return false;
         try {
             context.getPackageManager().getPackageInfo(g.pkg, 0);
             return true;
@@ -125,7 +198,8 @@ final class Store {
                     download(g, apk);
                     PackageInfo info = context.getPackageManager()
                             .getPackageArchiveInfo(apk.getPath(), 0);
-                    if (info == null || !g.pkg.equals(info.packageName)) {
+                    if (info == null) throw new IOException("The link did not give an APK");
+                    if (!g.pkg.isEmpty() && !g.pkg.equals(info.packageName)) {
                         throw new IOException("APK package does not match the list");
                     }
                     say("Installing " + g.title + "...");
@@ -157,12 +231,8 @@ final class Store {
     }
 
     private void download(Game g, File to) throws Exception {
-        if (!g.url.startsWith("https://")) throw new IOException("Only https links are allowed");
-        HttpURLConnection c = (HttpURLConnection) new URL(g.url).openConnection();
-        c.setConnectTimeout(15000);
-        c.setReadTimeout(30000);
+        HttpURLConnection c = open(g.url);
         try {
-            if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());
             long total = c.getContentLength(), done = 0;
             int shown = -1;
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
@@ -181,7 +251,7 @@ final class Store {
             }
             StringBuilder hex = new StringBuilder();
             for (byte b : digest.digest()) hex.append(String.format("%02x", b & 0xff));
-            if (!hex.toString().equalsIgnoreCase(g.sha256)) {
+            if (!g.sha256.isEmpty() && !hex.toString().equalsIgnoreCase(g.sha256)) {
                 throw new IOException("Checksum does not match the list");
             }
         } finally {
@@ -192,10 +262,5 @@ final class Store {
     void say(String message) {
         status = message;
         version++;
-    }
-
-    private static void copy(InputStream in, OutputStream out) throws IOException {
-        byte[] buf = new byte[8192];
-        for (int n; (n = in.read(buf)) != -1; ) out.write(buf, 0, n);
     }
 }

@@ -1,0 +1,9 @@
+{
+  "apps": [
+    {
+      "name": "Example app",
+      "description": "Replace this with your own",
+      "url": "https://example.com/app.apk"
+    }
+  ]
+}

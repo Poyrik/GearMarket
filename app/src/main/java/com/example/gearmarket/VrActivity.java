@@ -35,6 +35,7 @@ public class VrActivity extends Activity implements SurfaceHolder.Callback, Runn
         SurfaceView view = new SurfaceView(this);
         view.getHolder().addCallback(this);
         setContentView(view);
+        Store.get(this);   // create it on the main thread
         thread = new Thread(this, "vr");
         thread.start();
     }

@@ -30,6 +30,13 @@ jobs:
           git fetch -q --depth=1 https://github.com/lovr-org/ovr_sdk_mobile f88e937390700ce7e8c0c8bc3f15edcbdda4bab4
           git checkout -q FETCH_HEAD
 
+      # Google removed sdk-base from its Maven repository, so take it from the SDK's GitHub repo.
+      - name: Fetch Google VR SDK
+        run: |
+          mkdir -p daydream/libs
+          curl -fsSL -o daydream/libs/sdk-base-1.200.0.aar \
+            https://raw.githubusercontent.com/googlevr/gvr-android-sdk/f6b00dea8dc6a6f8b5e8da8897ade615b170b088/libraries/sdk-base-1.200.0.aar
+
       - name: Build
         run: gradle --no-daemon assembleDebug -PovrSdk="$RUNNER_TEMP/ovr"
 
