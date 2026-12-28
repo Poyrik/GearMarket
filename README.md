@@ -33,6 +33,8 @@ Both apps are VR only, with no flat screen.
 3. Open Gear Market, put the phone in the headset and enter your list address.
 
 ## Your app list
+
+Example app list: https://raw.githubusercontent.com/Poyrik/GearMarket/refs/heads/main/example-list.json
 On every launch the app asks for the address of a JSON list (see `example-list.json`). The last one
 that worked is filled in, so you can just click **Load**. To avoid typing in VR, copy the address on
 the phone first and click **Paste**.
