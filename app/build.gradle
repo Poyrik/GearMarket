@@ -1,0 +1,46 @@
+plugins { id 'com.android.application' }
+
+// Folder of the extracted Oculus Mobile SDK (contains VrApi/). Set in gradle.properties.
+def ovrSdk = project.findProperty('ovrSdk')
+if (!ovrSdk || !file("$ovrSdk/VrApi/Include/VrApi.h").exists()) {
+    throw new GradleException("Set ovrSdk in gradle.properties to your Oculus Mobile SDK folder")
+}
+
+android {
+    namespace 'com.example.gearmarket'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.example.gearmarket'
+        minSdk 24
+        targetSdk 28   // old Gear VR phones; this app is sideloaded
+        versionCode 1
+        versionName '0.1'
+        ndk { abiFilters 'armeabi-v7a', 'arm64-v8a' }
+        externalNativeBuild { cmake { arguments "-DOVR_SDK=$ovrSdk" } }
+    }
+
+    buildFeatures { aidl true }
+    externalNativeBuild { cmake { path 'src/main/cpp/CMakeLists.txt' } }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+
+// The SDK ships Debug and Release copies of libvrapi.so; use Release only.
+def vrapiOut = layout.buildDirectory.dir('vrapiLibs')
+tasks.register('copyVrApi', Copy) {
+    ['armeabi-v7a', 'arm64-v8a'].each { abi ->
+        from("$ovrSdk/VrApi/Libs/Android/$abi/Release") { include 'libvrapi.so'; into abi }
+    }
+    into vrapiOut
+}
+android.sourceSets.main.jniLibs.srcDirs = [vrapiOut.get().asFile]
+preBuild.dependsOn 'copyVrApi'
+
+dependencies {
+    implementation 'dev.rikka.shizuku:api:13.1.5'
+    implementation 'dev.rikka.shizuku:provider:13.1.5'
+}

@@ -1,0 +1,9 @@
+[
+  {
+    "title": "Example game (replace me)",
+    "description": "Edit assets/catalog.json",
+    "package": "com.example.game",
+    "url": "https://example.com/game.apk",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  }
+]
